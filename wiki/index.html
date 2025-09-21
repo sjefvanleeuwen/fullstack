@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraphQL CMS Documentation</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-book"></i> GraphQL CMS Documentation</h1>
+                <p>Enterprise GraphQL Architecture with Hot Chocolate v16</p>
+            </div>
+        </header>
+
+        <!-- Navigation Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-list"></i> Documentation</h3>
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            <ul class="nav-menu" id="navMenu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" data-file="graphql-architecture.md">
+                        <i class="fas fa-home"></i> Architecture Overview
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-file="getting-started.md">
+                        <i class="fas fa-rocket"></i> Getting Started
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-file="api-reference.md">
+                        <i class="fas fa-code"></i> API Reference
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-file="deployment.md">
+                        <i class="fas fa-cloud"></i> Deployment Guide
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-file="examples.md">
+                        <i class="fas fa-lightbulb"></i> Examples
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <div class="breadcrumb" id="breadcrumb">
+                    <i class="fas fa-home"></i> Documentation > <span id="currentPage">Architecture Overview</span>
+                </div>
+                <div class="content-actions">
+                    <button class="btn btn-secondary" id="toggleTheme">
+                        <i class="fas fa-moon"></i> Dark Mode
+                    </button>
+                    <button class="btn btn-primary" id="exportPdf">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
+                </div>
+            </div>
+            
+            <div class="content-body">
+                <div class="loading" id="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Loading documentation...
+                </div>
+                <div class="markdown-content" id="markdownContent">
+                    <!-- Markdown content will be rendered here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@5.1.1/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.4.0/mermaid.min.js"></script>
+    <script src="assets/js/wiki.js"></script>
+</body>
+</html>

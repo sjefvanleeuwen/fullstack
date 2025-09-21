@@ -1,0 +1,114 @@
+@startuml GraphQL-CMS-Architecture
+
+title GraphQL CMS Architecture - Containerized Observability Stack
+
+package "Development" {
+    [Developer] as Dev
+    [VS Code] as IDE  
+    [PowerShell Scripts] as Scripts
+}
+
+package "Client Layer" {
+    [Web Browser] as Browser
+    [GraphQL Playground] as Playground
+    [API Clients] as APIClients
+}
+
+package "Docker Compose Stack" {
+    
+    package "CMS Gateway" {
+        [.NET 9 App] as Gateway
+        [Hot Chocolate v13.9.0] as GraphQL
+        [OpenTelemetry] as OTel
+        [prometheus-net] as Metrics
+        note right of Gateway : Port 5000\nGraphQL API\n/metrics endpoint\n/health endpoint
+    }
+    
+    package "Observability" {
+        [Grafana] as Grafana
+        [Prometheus] as Prometheus  
+        [Jaeger] as Jaeger
+        [OTEL Collector] as Collector
+        
+        note right of Grafana : Port 3000\nadmin/admin\nDashboards
+        note right of Prometheus : Port 9090\nMetrics DB\nScraping
+        note right of Jaeger : Port 16686\nTrace UI\nDistributed tracing
+        note right of Collector : Ports 4317/4318\nTelemetry processing
+    }
+}
+
+package "Automation" {
+    [start.ps1] as Start
+    [cleanup.ps1] as Cleanup
+    [load-test.ps1] as LoadTest
+    [extreme-load-test.ps1] as StressTest
+    [configure-grafana.ps1] as ConfigGrafana
+    [create-http-dashboard.ps1] as CreateDash
+}
+
+package "Infrastructure" {
+    [cms-network] as Network
+    [Docker Volumes] as Volumes
+    [Health Checks] as Health
+}
+
+' Development workflow
+Dev --> Scripts : Execute
+Scripts --> Start : .\start.ps1
+Start --> Gateway : Deploy & Configure
+Start --> Grafana : Auto-configure
+Start --> ConfigGrafana : Data Sources
+Start --> CreateDash : HTTP Dashboard
+
+' Client connections
+Browser --> Gateway : HTTP/GraphQL
+Playground --> Gateway : GraphQL Queries
+APIClients --> Gateway : API Requests
+
+' Telemetry flow
+Gateway --> OTel : Instrument
+OTel --> Collector : OTLP/gRPC
+Collector --> Jaeger : Traces
+Collector --> Prometheus : Metrics
+Metrics --> Prometheus : Direct scraping
+
+' Monitoring access
+Dev --> Grafana : Port 3000
+Dev --> Prometheus : Port 9090
+Dev --> Jaeger : Port 16686
+
+' Data visualization
+Prometheus --> Grafana : Metrics data
+Jaeger --> Grafana : Trace data
+
+' Load testing
+LoadTest --> Gateway : 1K requests
+StressTest --> Gateway : 100K requests
+
+' Infrastructure
+Gateway -.-> Network : Service discovery
+Prometheus -.-> Network : Scraping
+Grafana -.-> Network : Data sources
+Grafana -.-> Volumes : Config persistence
+Prometheus -.-> Volumes : Data persistence
+Gateway -.-> Health : Service health
+
+note bottom of Start
+**Virgin Setup Approach**
+• Always starts with cleanup
+• Fresh containers every time
+• Automated configuration
+• Zero manual steps
+• Consistent deployments
+end note
+
+note top of Gateway
+**Complete Observability**
+• OpenTelemetry integration
+• Prometheus metrics
+• Distributed tracing
+• Health monitoring
+• Performance tracking
+end note
+
+@enduml

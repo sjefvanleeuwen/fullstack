@@ -1,0 +1,142 @@
+# Hot Chocolate Fusion Gateway Configuration
+# This file defines the federated GraphQL schema composition
+
+extend schema
+  @fusion(prefix: "CMS")
+
+# Content Service Configuration
+extend schema
+  @httpClient(
+    name: "ContentService"
+    baseAddress: "https://localhost:5001/graphql"
+  )
+
+extend type Query {
+  # Content queries will be handled by the Content Service
+  content(id: ID!): Content
+    @http(schema: "ContentService", operation: "Query.content")
+  
+  contents(
+    filter: ContentFilter
+    sort: ContentSort
+    pagination: PaginationInput
+  ): ContentConnection
+    @http(schema: "ContentService", operation: "Query.contents")
+    
+  contentBySlug(slug: String!): Content
+    @http(schema: "ContentService", operation: "Query.contentBySlug")
+}
+
+extend type Mutation {
+  # Content mutations
+  createContent(input: CreateContentInput!): CreateContentPayload
+    @http(schema: "ContentService", operation: "Mutation.createContent")
+    
+  updateContent(id: ID!, input: UpdateContentInput!): UpdateContentPayload
+    @http(schema: "ContentService", operation: "Mutation.updateContent")
+    
+  deleteContent(id: ID!): DeleteContentPayload
+    @http(schema: "ContentService", operation: "Mutation.deleteContent")
+    
+  publishContent(id: ID!): PublishContentPayload
+    @http(schema: "ContentService", operation: "Mutation.publishContent")
+}
+
+extend type Subscription {
+  # Content subscriptions via NATS
+  contentUpdated(contentId: ID): ContentUpdatedEvent
+    @nats(subject: "content.updated.{contentId}")
+    
+  contentPublished: ContentPublishedEvent
+    @nats(subject: "content.published")
+}
+
+# User Service Configuration  
+extend schema
+  @httpClient(
+    name: "UserService"
+    baseAddress: "https://localhost:5002/graphql"
+  )
+
+extend type Query {
+  # User queries
+  user(id: ID!): User
+    @http(schema: "UserService", operation: "Query.user")
+    
+  users(filter: UserFilter, pagination: PaginationInput): UserConnection
+    @http(schema: "UserService", operation: "Query.users")
+    
+  me: User
+    @http(schema: "UserService", operation: "Query.me")
+}
+
+extend type Mutation {
+  # User mutations
+  createUser(input: CreateUserInput!): CreateUserPayload
+    @http(schema: "UserService", operation: "Mutation.createUser")
+    
+  updateUser(id: ID!, input: UpdateUserInput!): UpdateUserPayload
+    @http(schema: "UserService", operation: "Mutation.updateUser")
+    
+  loginUser(input: LoginInput!): LoginPayload
+    @http(schema: "UserService", operation: "Mutation.loginUser")
+    
+  logoutUser: LogoutPayload
+    @http(schema: "UserService", operation: "Mutation.logoutUser")
+}
+
+extend type Subscription {
+  # User subscriptions
+  userNotification(userId: ID!): NotificationEvent
+    @nats(subject: "user.notification.{userId}")
+    
+  userOnlineStatus: UserOnlineStatusEvent
+    @nats(subject: "user.online.status")
+}
+
+# Media Service Configuration
+extend schema
+  @httpClient(
+    name: "MediaService"
+    baseAddress: "https://localhost:5003/graphql"
+  )
+
+extend type Query {
+  # Media queries
+  media(id: ID!): Media
+    @http(schema: "MediaService", operation: "Query.media")
+    
+  mediaLibrary(filter: MediaFilter, pagination: PaginationInput): MediaConnection
+    @http(schema: "MediaService", operation: "Query.mediaLibrary")
+}
+
+extend type Mutation {
+  # Media mutations
+  uploadMedia(input: UploadMediaInput!): UploadMediaPayload
+    @http(schema: "MediaService", operation: "Mutation.uploadMedia")
+    
+  deleteMedia(id: ID!): DeleteMediaPayload
+    @http(schema: "MediaService", operation: "Mutation.deleteMedia")
+}
+
+# Analytics Service Configuration
+extend schema
+  @httpClient(
+    name: "AnalyticsService"
+    baseAddress: "https://localhost:5004/graphql"
+  )
+
+extend type Query {
+  # Analytics queries
+  analytics(filter: AnalyticsFilter): AnalyticsData
+    @http(schema: "AnalyticsService", operation: "Query.analytics")
+    
+  contentMetrics(contentId: ID!): ContentMetrics
+    @http(schema: "AnalyticsService", operation: "Query.contentMetrics")
+}
+
+extend type Subscription {
+  # Analytics subscriptions
+  realTimeMetrics: MetricsUpdateEvent
+    @nats(subject: "analytics.metrics.update")
+}

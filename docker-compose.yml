@@ -1,0 +1,175 @@
+version: '3.8'
+
+services:
+  # NATS Cluster
+  nats-1:
+    image: nats:2.10-alpine
+    container_name: nats-1
+    ports:
+      - "4222:4222"  # Client connections
+      - "8222:8222"  # HTTP monitoring
+      - "6222:6222"  # Routing port for clustering
+    command: >
+      --cluster_name cms_cluster
+      --cluster nats://0.0.0.0:6222
+      --routes nats://nats-2:6222,nats://nats-3:6222
+      --http_port 8222
+      --jetstream
+      --store_dir /data
+    volumes:
+      - nats1_data:/data
+    networks:
+      - cms-network
+
+  nats-2:
+    image: nats:2.10-alpine
+    container_name: nats-2
+    ports:
+      - "4223:4222"
+      - "8223:8222"
+      - "6223:6222"
+    command: >
+      --cluster_name cms_cluster
+      --cluster nats://0.0.0.0:6222
+      --routes nats://nats-1:6222,nats://nats-3:6222
+      --http_port 8222
+      --jetstream
+      --store_dir /data
+    volumes:
+      - nats2_data:/data
+    networks:
+      - cms-network
+
+  nats-3:
+    image: nats:2.10-alpine
+    container_name: nats-3
+    ports:
+      - "4224:4222"
+      - "8224:8222"
+      - "6224:6222"
+    command: >
+      --cluster_name cms_cluster
+      --cluster nats://0.0.0.0:6222
+      --routes nats://nats-1:6222,nats://nats-2:6222
+      --http_port 8222
+      --jetstream
+      --store_dir /data
+    volumes:
+      - nats3_data:/data
+    networks:
+      - cms-network
+
+  # Redis for caching (optional)
+  redis:
+    image: redis:7-alpine
+    container_name: cms-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - cms-network
+
+  # SQL Server
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cms-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=StrongPassword123!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - cms-network
+
+  # Jaeger for distributed tracing
+  jaeger:
+    image: jaegertracing/all-in-one:1.50
+    container_name: cms-jaeger
+    ports:
+      - "16686:16686"  # Jaeger UI
+      - "14268:14268"  # Jaeger HTTP collector
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - cms-network
+
+  # Prometheus for metrics
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: cms-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - cms-network
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: cms-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana-dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana-datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - cms-network
+
+  # CMS Gateway
+  cms-gateway:
+    build:
+      context: .
+      dockerfile: src/CMS.Gateway/Dockerfile
+    container_name: cms-gateway
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Nats__ConnectionString=nats://nats-1:4222,nats-2:4222,nats-3:4222
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=CmsDb;User Id=sa;Password=StrongPassword123!;TrustServerCertificate=true;
+      - Jwt__SecretKey=development-super-secret-key-minimum-256-bits-change-for-production
+      - Telemetry__Jaeger__Endpoint=http://jaeger:14268/api/traces
+      - Telemetry__Jaeger__Enabled=true
+    depends_on:
+      - nats-1
+      - nats-2
+      - nats-3
+      - sqlserver
+      - jaeger
+    networks:
+      - cms-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  nats1_data:
+  nats2_data:
+  nats3_data:
+  redis_data:
+  sqlserver_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  cms-network:
+    driver: bridge

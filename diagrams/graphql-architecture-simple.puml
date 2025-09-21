@@ -1,0 +1,134 @@
+@startuml GraphQL-CMS-Architecture-Simple
+
+title Containerized GraphQL CMS with Observability Stack
+
+package "Developer Environment" {
+    [PowerShell] as PS
+    [VS Code] as IDE
+}
+
+package "Client Access" {
+    [Browser] as Browser
+    [GraphQL Playground] as Playground
+}
+
+package "Docker Compose Stack" {
+    
+    [CMS Gateway] as Gateway
+    note right of Gateway : .NET 9 + Hot Chocolate v13.9.0\nPort 5000 - GraphQL API\n/metrics - Prometheus endpoint\n/health - Health checks
+    
+    [Grafana] as Grafana
+    note right of Grafana : Port 3000 - Dashboards\nadmin/admin\nAuto-configured data sources
+    
+    [Prometheus] as Prometheus  
+    note right of Prometheus : Port 9090 - Metrics DB\nScrapes /metrics endpoint\nTargets monitoring
+    
+    [Jaeger] as Jaeger
+    note right of Jaeger : Port 16686 - Trace UI\nDistributed tracing\nRequest flow visualization
+    
+    [OTEL Collector] as OTEL
+    note right of OTEL : Ports 4317/4318\nTelemetry processing\nData routing
+}
+
+package "Automation" {
+    [start.ps1] as StartScript
+    [cleanup.ps1] as CleanupScript
+    [load-test.ps1] as LoadTest
+    [extreme-load-test.ps1] as ExtremeTest
+}
+
+package "Infrastructure" {
+    [cms-network] as NetworkLayer
+    [Docker Volumes] as Volumes
+}
+
+' Development workflow
+PS --> StartScript : .\start.ps1
+StartScript --> Gateway : Deploy & Configure
+StartScript --> Grafana : Auto-setup dashboards
+StartScript --> Prometheus : Configure scraping
+StartScript --> Jaeger : Setup tracing
+
+' Client connections
+Browser --> Gateway : HTTP requests
+Playground --> Gateway : GraphQL queries
+
+' Observability flow
+Gateway --> OTEL : Traces & Metrics
+OTEL --> Jaeger : Distributed traces
+OTEL --> Prometheus : Metrics routing
+Gateway --> Prometheus : Direct /metrics scraping
+Prometheus --> Grafana : Metrics data
+Jaeger --> Grafana : Trace data
+
+' Load testing
+LoadTest --> Gateway : 1K requests
+ExtremeTest --> Gateway : 100K requests
+
+' Infrastructure
+Gateway -.-> NetworkLayer : Service discovery
+Grafana -.-> Volumes : Config persistence
+Prometheus -.-> Volumes : Data persistence
+
+note bottom of StartScript
+**Virgin Setup Approach**
+• Always starts with cleanup
+• Fresh containers every time
+• Automated configuration
+• Zero manual steps
+• Consistent deployments
+end note
+
+note top of Gateway
+**Telemetry Integration**
+• OpenTelemetry instrumentation
+• Prometheus metrics collection
+• Distributed tracing
+• Health monitoring
+• Performance tracking
+end note
+
+@enduml
+AnalyticsAPI --> AppInsights
+
+' Cost Analysis Flow
+Gateway ..> CostEngine : Query Analysis
+CostEngine ..> Redis : Rate Limit Storage
+
+' Federation Flow
+Gateway ..> FusionRouter : Schema Composition
+FusionRouter ..> ContentAPI : Schema Exchange
+FusionRouter ..> UserAPI : Schema Exchange
+FusionRouter ..> MediaAPI : Schema Exchange
+
+note right of Gateway
+  **Hot Chocolate Gateway Features:**
+  • Hot Reloadable Configuration
+  • Fusion-based Federation
+  • Advanced Cost Analysis
+  • Multi-tier Rate Limiting
+  • OpenTelemetry Integration
+  • Redis-based Caching
+end note
+
+note right of CostEngine
+  **Cost Management:**
+  • Base Query Cost: 10 points
+  • Field Cost: 1-5 points per field
+  • List Multiplier: 2x
+  • Nested Multiplier: 1.5x per level
+  • Custom Field Costs
+  • Per-user Budget Tracking
+end note
+
+note bottom of ContentData
+  **EF Core Features:**
+  • Latest EF Core Version
+  • Global Query Filters
+  • Optimized Projections
+  • Advanced Filtering
+  • Connection Resiliency
+  • Migration Management
+end note
+
+@enduml
